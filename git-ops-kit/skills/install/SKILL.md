@@ -9,7 +9,7 @@ allowed-tools: TodoWrite Read Write Edit Glob Grep AskUserQuestion Bash(ls *) Ba
 
 ```bash
 /him0-git-ops-kit:install                  # 状況を提示して対話的に選択
-/him0-git-ops-kit:install commit ship     # 指定テンプレートのみ対象
+/him0-git-ops-kit:install auto-fix         # 指定テンプレートのみ対象
 /him0-git-ops-kit:install --all           # 未導入をすべて導入、導入済みは更新提案
 /him0-git-ops-kit:install --no-adapt      # プロジェクト最適化をスキップしてそのままコピー
 ```
@@ -32,8 +32,6 @@ allowed-tools: TodoWrite Read Write Edit Glob Grep AskUserQuestion Bash(ls *) Ba
 - 引数でテンプレート名が指定されていればそれを対象にする (存在しない名前はエラーとして一覧を提示)
 - `--all` なら全テンプレートを対象にする
 - 引数なしなら分類結果を一覧表示し、AskUserQuestion (multiSelect) で対象を選択してもらう。導入済みのものは「更新確認」として選択肢に含める
-
-依存関係: 対象テンプレートの SKILL.md が `Skill(xxx)` で他のテンプレートを参照している場合、その依存先が展開先に存在しなければ対象に自動追加する (追加したことを報告する)。
 
 ## 3. 未導入テンプレートのインストール
 
@@ -87,8 +85,6 @@ allowed-tools: TodoWrite Read Write Edit Glob Grep AskUserQuestion Bash(ls *) Ba
 
 # Templates
 
-- commit: Conventional Commits 形式でのコミット (ブランチ自動作成、--push, --main)
-- pull-request: PR 作成・更新 (--draft, --base によるスタック PR, チケット URL 連携)
-- merge-base: PR base ブランチの取り込みとコンフリクト自動解消 (--rebase)
 - auto-fix: CI 失敗・レビューコメントの自動修正 (--watch でマージ / クローズまで継続監視)
-- ship: 現在の diff を PR にして auto-fix --watch でマージ / クローズまで見守る
+
+commit / pull-request / merge-base / ship は、モデルの素の能力と Claude Code 組み込みの `/ship` / `/steward` で代替できるため廃止した。

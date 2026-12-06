@@ -2,7 +2,7 @@
 name: "auto-fix"
 description: "CI ステータスと PR レビューコメントを確認し、問題を自動修正してコミット＆プッシュする。CI 確認、テスト落ち修正、レビュー対応が必要な時に使用"
 argument-hint: "[--watch | -w]"
-allowed-tools: TodoWrite Read Write Edit Glob Grep Bash(git *) Bash(gh *) Bash(bash .claude/skills/auto-fix/scripts/*) Skill(commit) Skill(merge-base) Monitor TaskStop
+allowed-tools: TodoWrite Read Write Edit Glob Grep Bash(git *) Bash(gh *) Bash(bash .claude/skills/auto-fix/scripts/*) Monitor TaskStop
 ---
 
 # Quick Reference
@@ -186,7 +186,7 @@ PR が見つからない (`summary.status` が `error`):
 - main ブランチにいる → 「PR 番号または URL を教えてください」とユーザーに確認する
 - それ以外 → 停止してユーザーに通知
 
-ワーキングツリーが dirty な場合は、まず `/commit --push` で変更をコミットしてから続行する。
+ワーキングツリーが dirty な場合は、まず変更をコミットして push してから続行する (コミットメッセージはプロジェクトの規約に従う)。
 
 `summary.status` で分岐 (上から順に評価し、最初にマッチした分岐を採用する):
 
@@ -202,9 +202,12 @@ PR が見つからない (`summary.status` が `error`):
 Watch モードで `MERGE_CONFLICT:*` を受信した時、または Step 1 が conflict ありと分類した時に実行する。push は本 Step 内で完結させ、Step 4 は通らない。
 
 1. `pr.auto_merge_enabled` が true なら `gh pr merge --disable-auto` を実行する (共通ルール「auto-merge の取り扱い」参照)
-2. `/merge-base` を呼び出して base ブランチを取り込み、conflict を解消する (skill 内部で PR base を自動検出するので引数不要)
-   - 自動解消不能な conflict で skill が停止した場合は、残コンフリクトのファイル一覧と要約をユーザーに報告して停止する (force push は行わない)
-3. `git push origin "$(git branch --show-current)"` で push する (`/commit --push` は使わない。merge コミットを含むため)。Step 2/3 のコード修正コミットがローカルに先行している場合も、先行コミット + merge コミットを 1 回の push で送信する
+2. base ブランチを取り込み、conflict を解消する
+   - base は Step 1 の `gh pr view` で得た `baseRefName` を使う
+   - `git fetch origin <base>` → `git merge origin/<base>` を実行する (rebase はしない。force push が必要になるため)
+   - conflict は両側の意図を読んで解消し、`git add` → `git commit --no-edit` で merge コミットを作る
+   - 自動解消できない conflict が残った場合は、残コンフリクトのファイル一覧と要約をユーザーに報告して停止する (force push は行わない)
+3. `git push origin "$(git branch --show-current)"` で push する。Step 2/3 のコード修正コミットがローカルに先行している場合も、先行コミット + merge コミットを 1 回の push で送信する
 4. push 後、Step 1 を再実行し、新しい `summary.status` で再分岐する (CI が再走するため通常 `PENDING` になる)
 
 ## 2. CI 失敗の修正
@@ -314,7 +317,7 @@ CI 修正に着手する前に、`pr.auto_merge_enabled` が true なら `gh pr 
 
 コード修正を行った場合のみ実行する。conflict 併発時は本 Step に来ず Step 2a 内で push をまとめる。
 
-`/commit --push` を呼び出して修正をコミット＆プッシュする。コミット時に以下の情報を渡す:
+修正をコミットし、`git push origin "$(git branch --show-current)"` で push する。コミットメッセージはプロジェクトの規約 (CLAUDE.md や `git log` の慣習) に従い、以下の情報を含める:
 
 - CI 失敗を修正した場合: どのジョブのどんなエラーを修正したか
 - レビューコメントを修正した場合: どのコメントに対応したか
